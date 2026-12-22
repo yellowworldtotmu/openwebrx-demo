@@ -4,6 +4,8 @@ COPY sim-sdr/rtl_tcp_sim.py /opt/demo/rtl_tcp_sim.py
 COPY openwebrx/settings.sim.json /opt/demo/settings.sim.json
 COPY render/run.sh /opt/demo/run.sh
 COPY render/patch_websocket.py /tmp/patch_websocket.py
+COPY mic/mic_service.py /opt/demo/mic/mic_service.py
+COPY mic/index.html /opt/demo/mic/index.html
 
 RUN chmod +x /opt/demo/run.sh \
     && python3 /tmp/patch_websocket.py \

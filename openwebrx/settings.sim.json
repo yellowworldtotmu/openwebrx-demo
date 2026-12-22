@@ -34,6 +34,14 @@
           "start_mod": "am",
           "rf_gain": "auto"
         },
+        "mic": {
+          "name": "Microphone channel (live)",
+          "center_freq": 100000000,
+          "samp_rate": 200000,
+          "start_freq": 100036000,
+          "start_mod": "am",
+          "rf_gain": "auto"
+        },
         "nfm": {
           "name": "Narrowband FM",
           "center_freq": 100000000,
