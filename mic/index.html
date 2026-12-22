@@ -164,10 +164,10 @@
       </div>
       <div>
         <h1>Live microphone</h1>
-        <p class="sub">OpenWebRX demo · 100.036 MHz AM (simulated)</p>
+        <p class="sub">OpenWebRX demo · 198 kHz (0.198 MHz) AM (simulated)</p>
       </div>
     </div>
-    <a class="listen" href="/#freq=100036000,mod=am,sql=-150" target="_blank" rel="noopener">Open OpenWebRX ↗</a>
+    <a class="listen" href="/#freq=198000,mod=am,sql=-150" target="_blank" rel="noopener">Open OpenWebRX ↗</a>
   </header>
 
   <section class="card">
@@ -203,8 +203,8 @@
     <h2>How it works</h2>
     <ol>
       <li>Your browser takes microphone audio and sends it over an encrypted live connection.</li>
-      <li>This app adds your voice as a live AM signal at 100.036 MHz inside the simulated radio.</li>
-      <li>Listeners on OpenWebRX tune to 100.036 MHz AM and hear you while you speak. Nothing is recorded.</li>
+      <li>This app adds your voice as a live AM signal at 198 kHz (0.198 MHz) inside the simulated radio.</li>
+      <li>Listeners on OpenWebRX tune to 198 kHz AM and hear you while you speak. Nothing is recorded.</li>
     </ol>
   </section>
 </main>
@@ -227,7 +227,6 @@
   const stopBtn = $("stopBtn");
   const gainInput = $("gain");
   const gainValueEl = $("gainValue");
-  const listenLink = document.querySelector(".listen");
 
   let session = 0;
   let activeWs = null;
@@ -315,7 +314,7 @@
     meterNote.textContent = "Not sending";
   }
 
-  function resendTo16k(input) {
+  function resampleTo16k(input) {
     const rate = audioCtx.sampleRate;
     if (Math.abs(rate - RATE) < 1) {
       return input;
@@ -338,8 +337,6 @@
     resamplePhase = pos - consumed;
     return out.subarray(0, count);
   }
-  // Keep one clear name for the resampler.
-  const resampleTo16k = resendTo16k;
 
   function handleAudio(event) {
     if (!running || !activeWs || activeWs.readyState !== WebSocket.OPEN) {
@@ -452,7 +449,7 @@
     stopBtn.hidden = false;
     meterNote.textContent = "Sending live audio";
     startTimer();
-    setStatus("live", "LIVE on 100.036 MHz AM", "You are on air. Listeners can hear you on OpenWebRX at 100.036 MHz AM.");
+    setStatus("live", "LIVE on 198 kHz AM", "You are on air. Listeners can hear you on OpenWebRX at 198 kHz AM.");
   }
 
   function endSession(my, mode, label, tip) {
