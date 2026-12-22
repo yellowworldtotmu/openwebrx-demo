@@ -2,6 +2,7 @@ FROM jketterl/openwebrx:stable@sha256:58686d24893664f7a72570ad8e1bf106f980dac4fc
 
 COPY sim-sdr/rtl_tcp_sim.py /opt/demo/rtl_tcp_sim.py
 COPY openwebrx/settings.sim.json /opt/demo/settings.sim.json
+COPY openwebrx/bookmarks.json /opt/demo/bookmarks.json
 COPY render/run.sh /opt/demo/run.sh
 COPY render/patch_websocket.py /tmp/patch_websocket.py
 COPY mic/mic_service.py /opt/demo/mic/mic_service.py

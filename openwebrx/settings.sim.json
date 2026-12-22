@@ -1,15 +1,15 @@
 {
   "version": 7,
-  "receiver_name": "OpenWebRX Docker Demo",
-  "receiver_location": "Render Docker demo",
+  "receiver_name": "OpenWebRX 198 kHz AM Microphone Demo",
+  "receiver_location": "Simulated LF receiver",
   "receiver_asl": 0,
   "receiver_admin": "demo@example.invalid",
   "receiver_gps": {
     "lat": 0.0,
     "lon": 0.0
   },
-  "photo_title": "Synthetic SDR spectrum in Docker",
-  "photo_desc": "OpenWebRX from the official jketterl/openwebrx Docker image, with a simulated rtl_tcp source because this host has no radio hardware.",
+  "photo_title": "Synthetic 198 kHz AM microphone channel",
+  "photo_desc": "OpenWebRX from the official jketterl/openwebrx Docker image, with a simulated rtl_tcp source at 198 kHz (0.198 MHz) because this host has no radio hardware.",
   "fft_fps": 2,
   "fft_size": 512,
   "sdrs": {
@@ -18,45 +18,14 @@
       "type": "rtl_tcp",
       "remote": "localhost:1234",
       "profiles": {
-        "fm": {
-          "name": "FM broadcast",
-          "center_freq": 100000000,
-          "samp_rate": 200000,
-          "start_freq": 99970000,
-          "start_mod": "wfm",
-          "rf_gain": "auto"
-        },
-        "am": {
-          "name": "AM station",
-          "center_freq": 100000000,
-          "samp_rate": 200000,
-          "start_freq": 100020000,
-          "start_mod": "am",
-          "rf_gain": "auto"
-        },
         "mic": {
-          "name": "Microphone channel (live)",
-          "center_freq": 100000000,
-          "samp_rate": 200000,
-          "start_freq": 100036000,
+          "name": "Live microphone · 198 kHz AM",
+          "center_freq": 198000,
+          "samp_rate": 250000,
+          "start_freq": 198000,
           "start_mod": "am",
-          "rf_gain": "auto"
-        },
-        "nfm": {
-          "name": "Narrowband FM",
-          "center_freq": 100000000,
-          "samp_rate": 200000,
-          "start_freq": 100052000,
-          "start_mod": "nfm",
-          "rf_gain": "auto"
-        },
-        "cw": {
-          "name": "CW beacon",
-          "center_freq": 100000000,
-          "samp_rate": 200000,
-          "start_freq": 100070000,
-          "start_mod": "cw",
-          "rf_gain": "auto"
+          "rf_gain": "auto",
+          "initial_squelch_level": -150
         }
       }
     }
