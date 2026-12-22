@@ -1,0 +1,17 @@
+services:
+  openwebrx:
+    image: jketterl/openwebrx:stable
+    container_name: openwebrx
+    restart: unless-stopped
+    ports:
+      - "${OPENWEBRX_PORT:-8073}:8073"
+    volumes:
+      - openwebrx-settings:/var/lib/openwebrx
+    tmpfs:
+      - /tmp/openwebrx
+    environment:
+      OPENWEBRX_ADMIN_USER: ${OPENWEBRX_ADMIN_USER:-admin}
+      OPENWEBRX_ADMIN_PASSWORD: ${OPENWEBRX_ADMIN_PASSWORD:?Set OPENWEBRX_ADMIN_PASSWORD in .env}
+
+volumes:
+  openwebrx-settings:

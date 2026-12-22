@@ -1,0 +1,29 @@
+services:
+  settings-seed:
+    image: jketterl/openwebrx:stable
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if [ ! -f /data/settings.json ]; then
+          cp /seed/settings.sim.json /data/settings.json
+          chmod 600 /data/settings.json
+        fi
+    volumes:
+      - openwebrx-settings:/data
+      - ./openwebrx/settings.sim.json:/seed/settings.sim.json:ro
+    restart: "no"
+
+  openwebrx:
+    depends_on:
+      settings-seed:
+        condition: service_completed_successfully
+
+  sim-sdr:
+    build:
+      context: ./sim-sdr
+    image: openwebrx-sim:local
+    container_name: openwebrx-sim
+    restart: unless-stopped
+    network_mode: "service:openwebrx"
+    depends_on:
+      - openwebrx

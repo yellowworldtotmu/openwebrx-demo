@@ -1,0 +1,56 @@
+{
+  "version": 7,
+  "receiver_name": "OpenWebRX Docker Demo",
+  "receiver_location": "Render Docker demo",
+  "receiver_asl": 0,
+  "receiver_admin": "demo@example.invalid",
+  "receiver_gps": {
+    "lat": 0.0,
+    "lon": 0.0
+  },
+  "photo_title": "Synthetic SDR spectrum in Docker",
+  "photo_desc": "OpenWebRX from the official jketterl/openwebrx Docker image, with a simulated rtl_tcp source because this host has no radio hardware.",
+  "fft_fps": 5,
+  "fft_size": 2048,
+  "sdrs": {
+    "sim": {
+      "name": "Simulated RTL-SDR (rtl_tcp)",
+      "type": "rtl_tcp",
+      "remote": "localhost:1234",
+      "profiles": {
+        "fm": {
+          "name": "FM broadcast",
+          "center_freq": 100000000,
+          "samp_rate": 256000,
+          "start_freq": 99980000,
+          "start_mod": "wfm",
+          "rf_gain": "auto"
+        },
+        "am": {
+          "name": "AM station",
+          "center_freq": 100000000,
+          "samp_rate": 256000,
+          "start_freq": 100060000,
+          "start_mod": "am",
+          "rf_gain": "auto"
+        },
+        "nfm": {
+          "name": "Narrowband FM",
+          "center_freq": 100000000,
+          "samp_rate": 256000,
+          "start_freq": 100100000,
+          "start_mod": "nfm",
+          "rf_gain": "auto"
+        },
+        "cw": {
+          "name": "CW beacon",
+          "center_freq": 100000000,
+          "samp_rate": 256000,
+          "start_freq": 100116000,
+          "start_mod": "cw",
+          "rf_gain": "auto"
+        }
+      }
+    }
+  }
+}

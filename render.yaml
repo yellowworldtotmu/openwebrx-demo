@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: openwebrx-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    autoDeployTrigger: commit
+    envVars:
+      - key: OPENWEBRX_ADMIN_USER
+        value: admin
+      - key: OPENWEBRX_ADMIN_PASSWORD
+        sync: false
