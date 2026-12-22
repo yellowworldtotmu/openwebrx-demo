@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Run OpenWebRX and the synthetic rtl_tcp source in one container.
-# OpenWebRX normally listens on 8073; Render provides the port in PORT.
+# OpenWebRX normally listens on 8073; the host provides the port in PORT.
 set -euo pipefail
 
 cd /opt/openwebrx

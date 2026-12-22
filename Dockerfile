@@ -10,4 +10,4 @@ RUN chmod +x /opt/demo/run.sh \
     && rm /tmp/patch_websocket.py
 
 ENV S6_CMD_ARG0=/opt/demo/run.sh
-EXPOSE 10000
+EXPOSE 8080
