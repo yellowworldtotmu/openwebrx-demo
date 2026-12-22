@@ -45,7 +45,7 @@ if [[ -n "${OPENWEBRX_ADMIN_USER:-}" && -n "${OPENWEBRX_ADMIN_PASSWORD:-}" ]]; t
   fi
 fi
 
-python3 -u /opt/demo/rtl_tcp_sim.py --host 127.0.0.1 --port 1234 --rate 256000 &
+python3 -u /opt/demo/rtl_tcp_sim.py --host 127.0.0.1 --port 1234 --rate 200000 &
 sim_pid=$!
 
 python3 openwebrx.py "$@" &

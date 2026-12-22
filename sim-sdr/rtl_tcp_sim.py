@@ -33,31 +33,31 @@ def build_default_stations():
     return [
         {
             "kind": "fm",
-            "offset": -20_000.0,
+            "offset": -30_000.0,
             "amplitude": 32.0,
             "tones": [(440.0, 35_000.0), (660.0, 12_000.0)],
         },
         {
             "kind": "am",
-            "offset": 60_000.0,
+            "offset": 20_000.0,
             "amplitude": 20.0,
             "tones": [(1000.0, 0.7), (400.0, 0.25)],
         },
         {
             "kind": "am",
-            "offset": 78_000.0,
+            "offset": 36_000.0,
             "amplitude": 8.0,
             "tones": [(600.0, 0.8)],
         },
         {
             "kind": "fm",
-            "offset": 100_000.0,
+            "offset": 52_000.0,
             "amplitude": 14.0,
             "tones": [(800.0, 3_000.0)],
         },
         {
             "kind": "cw",
-            "offset": 116_000.0,
+            "offset": 70_000.0,
             "amplitude": 16.0,
             "tones": [],
         },
@@ -127,7 +127,7 @@ def command_reader(conn, state, stop_event):
                 command = buf[0]
                 param = struct.unpack(">I", buf[1:5])[0]
                 buf = buf[5:]
-                if command == 0x02 and 225_001 <= param <= 3_200_000:
+                if command == 0x02 and 100_000 <= param <= 3_200_000:
                     state["sample_rate"] = float(param)
         print("rtl_tcp client disconnected", flush=True)
     except OSError:
@@ -202,7 +202,7 @@ def main():
     )
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=1234)
-    parser.add_argument("--rate", type=int, default=256_000)
+    parser.add_argument("--rate", type=int, default=200_000)
     args = parser.parse_args()
 
     stations = build_default_stations()
