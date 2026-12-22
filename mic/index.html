@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenWebRX · Live microphone</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b1016;
+    --panel: rgba(20, 28, 38, 0.86);
+    --panel-2: rgba(15, 22, 31, 0.92);
+    --line: rgba(148, 163, 184, 0.2);
+    --text: #e6edf3;
+    --muted: #96a3b3;
+    --accent: #ffb454;
+    --accent-strong: #ff9d2e;
+    --red: #ff5d5d;
+    --green: #42d392;
+    --amber: #f2c94c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    min-height: 100vh;
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background:
+      radial-gradient(900px 520px at 15% -10%, rgba(255, 180, 84, 0.13), transparent 60%),
+      radial-gradient(800px 500px at 100% 0%, rgba(66, 211, 146, 0.08), transparent 55%),
+      var(--bg);
+    line-height: 1.5;
+  }
+  .shell { max-width: 760px; margin: 0 auto; padding: 30px 18px 44px; }
+  .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand-mark {
+    width: 46px; height: 46px; flex: none; border-radius: 14px;
+    display: grid; place-items: center;
+    background: linear-gradient(145deg, rgba(255, 180, 84, 0.22), rgba(255, 93, 93, 0.12));
+    border: 1px solid rgba(255, 180, 84, 0.35);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .brand-mark svg { width: 24px; height: 24px; display: block; }
+  h1 { margin: 0; font-size: clamp(1.35rem, 3vw, 1.7rem); letter-spacing: -0.02em; line-height: 1.2; }
+  .sub { margin: 3px 0 0; color: var(--muted); font-size: 0.9rem; }
+  .listen {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 15px; border-radius: 12px;
+    border: 1px solid rgba(255, 180, 84, 0.42);
+    background: rgba(255, 180, 84, 0.1);
+    color: #ffd9a3; text-decoration: none; font-weight: 650; font-size: 0.92rem;
+    transition: background 0.15s ease, transform 0.15s ease;
+    white-space: nowrap;
+  }
+  .listen:hover { background: rgba(255, 180, 84, 0.18); transform: translateY(-1px); }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 22px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(8px);
+  }
+  .card + .card { margin-top: 16px; }
+  .card.small { padding: 18px 22px; background: var(--panel-2); }
+  .card.small h2 { margin: 0 0 8px; font-size: 1rem; letter-spacing: 0.01em; }
+  .card.small ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: 0.9rem; }
+  .card.small li + li { margin-top: 4px; }
+  .statusrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 7px 13px; border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(148, 163, 184, 0.08);
+    font-weight: 700; font-size: 0.82rem; letter-spacing: 0.04em; text-transform: uppercase;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #7d8998; flex: none; }
+  .badge[data-state="connecting"] { color: #ffe8a6; border-color: rgba(242, 201, 76, 0.45); background: rgba(242, 201, 76, 0.1); }
+  .badge[data-state="connecting"] .dot { background: var(--amber); animation: pulse 1.1s ease-in-out infinite; }
+  .badge[data-state="live"] { color: #ffdada; border-color: rgba(255, 93, 93, 0.6); background: rgba(255, 93, 93, 0.14); }
+  .badge[data-state="live"] .dot { background: var(--red); box-shadow: 0 0 12px rgba(255, 93, 93, 0.9); animation: pulse 0.9s ease-in-out infinite; }
+  .badge[data-state="error"] { color: #ffe1b8; border-color: rgba(255, 157, 46, 0.5); background: rgba(255, 157, 46, 0.12); }
+  .badge[data-state="error"] .dot { background: var(--accent-strong); }
+  @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.82); } }
+  .timer {
+    font-variant-numeric: tabular-nums;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.05rem; color: var(--muted);
+    padding: 5px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line);
+  }
+  .hint { margin: 0 0 16px; color: #c4ced9; font-size: 0.95rem; min-height: 2.9em; }
+  .meterwrap {
+    height: 12px; border-radius: 999px; overflow: hidden;
+    background: rgba(148, 163, 184, 0.13); border: 1px solid rgba(148, 163, 184, 0.14);
+  }
+  .meter {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--green), var(--amber) 62%, var(--red));
+    border-radius: inherit;
+    transition: width 0.07s linear;
+  }
+  .meterlabels { display: flex; justify-content: space-between; margin: 6px 1px 18px; color: var(--muted); font-size: 0.78rem; letter-spacing: 0.02em; }
+  form { display: grid; gap: 12px; }
+  label { display: block; font-size: 0.84rem; font-weight: 650; color: #c9d4df; margin-bottom: 6px; letter-spacing: 0.01em; }
+  input[type="password"] {
+    width: 100%; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    background: rgba(6, 10, 15, 0.6); color: var(--text);
+    font: inherit; font-size: 1rem; outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  input[type="password"]:focus { border-color: rgba(255, 180, 84, 0.75); box-shadow: 0 0 0 3px rgba(255, 180, 84, 0.15); }
+  .gainrow { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
+  .gainrow label { margin: 0; white-space: nowrap; }
+  .gainrow output, #gainValue { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86rem; color: var(--muted); min-width: 3.2em; text-align: right; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+  button {
+    appearance: none; border: 0; cursor: pointer;
+    padding: 13px 20px; border-radius: 12px;
+    font: inherit; font-weight: 750; font-size: 0.98rem;
+    transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
+  }
+  button:active { transform: translateY(1px); }
+  button:focus-visible, .listen:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #startBtn {
+    flex: 1 1 210px;
+    background: linear-gradient(135deg, #ffc36b, #ff9d2e);
+    color: #241505;
+    box-shadow: 0 10px 26px rgba(255, 157, 46, 0.24);
+  }
+  #startBtn:hover:not(:disabled) { filter: brightness(1.06); }
+  #startBtn:disabled { cursor: not-allowed; opacity: 0.58; box-shadow: none; }
+  .secondary {
+    flex: 0 1 auto;
+    background: rgba(255, 93, 93, 0.14);
+    color: #ffc7c7;
+    border: 1px solid rgba(255, 93, 93, 0.45);
+  }
+  .secondary:hover { background: rgba(255, 93, 93, 0.24); }
+  .tip { margin: 16px 0 0; color: var(--muted); font-size: 0.86rem; }
+  .tip strong { color: #cbd5e1; font-weight: 650; }
+  @media (max-width: 520px) {
+    .shell { padding: 20px 14px 34px; }
+    .card { padding: 18px; border-radius: 16px; }
+    .top { align-items: stretch; }
+    .listen { justify-content: center; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ffb454" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+          <path d="M5 11a7 7 0 0 0 14 0"></path>
+          <path d="M12 18v3"></path>
+          <path d="M8.5 21h7"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>Live microphone</h1>
+        <p class="sub">OpenWebRX demo · 100.036 MHz AM (simulated)</p>
+      </div>
+    </div>
+    <a class="listen" href="/#freq=100036000,mod=am,sql=-150" target="_blank" rel="noopener">Open OpenWebRX ↗</a>
+  </header>
+
+  <section class="card">
+    <div class="statusrow">
+      <span class="badge" id="statusBadge" data-state="offline" role="status" aria-live="polite"><span class="dot"></span><span id="statusText">Offline</span></span>
+      <span class="timer" id="timer" aria-label="Time live">00:00</span>
+    </div>
+    <p class="hint" id="hint" aria-live="polite">Type the microphone password, then press Start speaking. Only one person can speak at a time.</p>
+
+    <div class="meterwrap" aria-hidden="true"><div class="meter" id="meter"></div></div>
+    <div class="meterlabels"><span>Mic level</span><span id="meterNote">Not sending</span></div>
+
+    <form id="form" autocomplete="off">
+      <div>
+        <label for="password">Microphone password</label>
+        <input id="password" type="password" placeholder="Enter password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      </div>
+      <div class="gainrow">
+        <label for="gain">Mic gain</label>
+        <input id="gain" type="range" min="0.5" max="2" step="0.1" value="1" aria-valuetext="1.0 times">
+        <output id="gainValue" for="gain">1.0×</output>
+      </div>
+      <div class="buttons">
+        <button id="startBtn" type="submit">Start speaking</button>
+        <button id="stopBtn" type="button" class="secondary" hidden>Stop</button>
+      </div>
+    </form>
+
+    <p class="tip"><strong>Use headphones.</strong> Open the listener link in a new tab or on another device. The live audio delay is about 1–2 seconds. Audio is not saved.</p>
+  </section>
+
+  <section class="card small">
+    <h2>How it works</h2>
+    <ol>
+      <li>Your browser takes microphone audio and sends it over an encrypted live connection.</li>
+      <li>This app adds your voice as a live AM signal at 100.036 MHz inside the simulated radio.</li>
+      <li>Listeners on OpenWebRX tune to 100.036 MHz AM and hear you while you speak. Nothing is recorded.</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const RATE = 16000;
+  const $ = (id) => document.getElementById(id);
+  const badge = $("statusBadge");
+  const statusText = $("statusText");
+  const hintEl = $("hint");
+  const timerEl = $("timer");
+  const meterEl = $("meter");
+  const meterNote = $("meterNote");
+  const form = $("form");
+  const passwordEl = $("password");
+  const startBtn = $("startBtn");
+  const stopBtn = $("stopBtn");
+  const gainInput = $("gain");
+  const gainValueEl = $("gainValue");
+  const listenLink = document.querySelector(".listen");
+
+  let session = 0;
+  let activeWs = null;
+  let running = false;
+  let connecting = false;
+  let micDisabled = false;
+
+  let audioCtx = null;
+  let mediaStream = null;
+  let sourceNode = null;
+  let processorNode = null;
+  let sinkNode = null;
+  let resampleBuf = new Float32Array(0);
+  let resamplePhase = 0;
+  let smoothedPeak = 0;
+  let gainValue = Number(gainInput.value) || 1;
+
+  let liveStart = 0;
+  let timerId = null;
+
+  function setStatus(mode, label, tip) {
+    badge.dataset.state = mode;
+    statusText.textContent = label;
+    if (typeof tip === "string") hintEl.textContent = tip;
+  }
+
+  function resetControls() {
+    startBtn.disabled = micDisabled;
+    startBtn.textContent = "Start speaking";
+    stopBtn.hidden = true;
+  }
+
+  function startTimer() {
+    stopTimer();
+    liveStart = performance.now();
+    timerEl.textContent = "00:00";
+    timerId = window.setInterval(() => {
+      const seconds = Math.floor((performance.now() - liveStart) / 1000);
+      const mins = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const secs = String(seconds % 60).padStart(2, "0");
+      timerEl.textContent = mins + ":" + secs;
+    }, 250);
+  }
+
+  function stopTimer() {
+    if (timerId !== null) {
+      window.clearInterval(timerId);
+      timerId = null;
+    }
+  }
+
+  function stopStreamTracks(stream) {
+    if (stream) {
+      stream.getTracks().forEach((track) => {
+        try { track.stop(); } catch (err) { /* ignore */ }
+      });
+    }
+  }
+
+  function stopLocalAudio() {
+    running = false;
+    if (processorNode) {
+      processorNode.onaudioprocess = null;
+      try { processorNode.disconnect(); } catch (err) { /* ignore */ }
+    }
+    if (sourceNode) {
+      try { sourceNode.disconnect(); } catch (err) { /* ignore */ }
+    }
+    if (sinkNode) {
+      try { sinkNode.disconnect(); } catch (err) { /* ignore */ }
+    }
+    stopStreamTracks(mediaStream);
+    if (audioCtx) {
+      try { audioCtx.close().catch(() => {}); } catch (err) { /* ignore */ }
+    }
+    processorNode = null;
+    sourceNode = null;
+    sinkNode = null;
+    mediaStream = null;
+    audioCtx = null;
+    resampleBuf = new Float32Array(0);
+    resamplePhase = 0;
+    smoothedPeak = 0;
+    meterEl.style.width = "0%";
+    meterNote.textContent = "Not sending";
+  }
+
+  function resendTo16k(input) {
+    const rate = audioCtx.sampleRate;
+    if (Math.abs(rate - RATE) < 1) {
+      return input;
+    }
+    const ratio = rate / RATE;
+    const merged = new Float32Array(resampleBuf.length + input.length);
+    merged.set(resampleBuf, 0);
+    merged.set(input, resampleBuf.length);
+    const out = new Float32Array(Math.ceil(merged.length / ratio) + 1);
+    let count = 0;
+    let pos = resamplePhase;
+    while (Math.floor(pos) + 1 < merged.length) {
+      const i = Math.floor(pos);
+      const frac = pos - i;
+      out[count++] = merged[i] * (1 - frac) + merged[i + 1] * frac;
+      pos += ratio;
+    }
+    const consumed = Math.min(Math.floor(pos), merged.length);
+    resampleBuf = merged.slice(consumed);
+    resamplePhase = pos - consumed;
+    return out.subarray(0, count);
+  }
+  // Keep one clear name for the resampler.
+  const resampleTo16k = resendTo16k;
+
+  function handleAudio(event) {
+    if (!running || !activeWs || activeWs.readyState !== WebSocket.OPEN) {
+      return;
+    }
+    const input = event.inputBuffer.getChannelData(0);
+    let peak = 0;
+    for (let i = 0; i < input.length; i++) {
+      const value = Math.abs(input[i]);
+      if (value > peak) peak = value;
+    }
+    smoothedPeak = Math.max(peak, smoothedPeak * 0.82);
+    meterEl.style.width = Math.min(100, smoothedPeak * 220).toFixed(1) + "%";
+
+    const resampled = resampleTo16k(input);
+    if (!resampled.length) return;
+
+    const pcm = new Int16Array(resampled.length);
+    for (let i = 0; i < resampled.length; i++) {
+      let sample = resampled[i] * gainValue;
+      if (sample > 1) sample = 1;
+      else if (sample < -1) sample = -1;
+      pcm[i] = sample < 0 ? Math.round(sample * 32768) : Math.round(sample * 32767);
+    }
+    try {
+      activeWs.send(pcm.buffer);
+    } catch (err) {
+      /* The close handler resets the page. */
+    }
+  }
+
+  function micErrorMessage(err) {
+    const name = err && err.name;
+    if (name === "NotAllowedError" || name === "SecurityError") {
+      return "Microphone permission was blocked. Allow the microphone in the browser address bar, then press Start speaking again.";
+    }
+    if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+      return "No microphone was found on this device.";
+    }
+    if (name === "NotReadableError" || name === "TrackStartError") {
+      return "The microphone is busy in another app or cannot be opened.";
+    }
+    if (name === "OverconstrainedError") {
+      return "The microphone does not support the needed audio settings.";
+    }
+    return "Could not open the microphone" + (err && err.message ? ": " + err.message : ".");
+  }
+
+  async function startCapture(ws, my) {
+    setStatus("connecting", "Starting microphone…", "Allow microphone access if your browser asks.");
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+        video: false,
+      });
+    } catch (err) {
+      if (my !== session) return;
+      endSession(my, "error", "Microphone blocked", micErrorMessage(err));
+      return;
+    }
+    if (my !== session) {
+      stopStreamTracks(stream);
+      return;
+    }
+    mediaStream = stream;
+
+    try {
+      let ctx;
+      try {
+        ctx = new AudioContext({ sampleRate: RATE });
+      } catch (err) {
+        ctx = new AudioContext();
+      }
+      if (ctx.state === "suspended") {
+        await ctx.resume();
+      }
+      if (my !== session) {
+        stopStreamTracks(stream);
+        try { ctx.close(); } catch (err) { /* ignore */ }
+        return;
+      }
+      audioCtx = ctx;
+      sourceNode = ctx.createMediaStreamSource(stream);
+      processorNode = ctx.createScriptProcessor(1024, 1, 1);
+      sinkNode = ctx.createGain();
+      sinkNode.gain.value = 0;
+      resampleBuf = new Float32Array(0);
+      resamplePhase = 0;
+      smoothedPeak = 0;
+      processorNode.onaudioprocess = handleAudio;
+      sourceNode.connect(processorNode);
+      processorNode.connect(sinkNode);
+      sinkNode.connect(ctx.destination);
+    } catch (err) {
+      stopLocalAudio();
+      endSession(my, "error", "Microphone error", "Could not start audio capture" + (err && err.message ? ": " + err.message : "."));
+      return;
+    }
+
+    connecting = false;
+    running = true;
+    startBtn.disabled = true;
+    startBtn.textContent = "Live";
+    stopBtn.hidden = false;
+    meterNote.textContent = "Sending live audio";
+    startTimer();
+    setStatus("live", "LIVE on 100.036 MHz AM", "You are on air. Listeners can hear you on OpenWebRX at 100.036 MHz AM.");
+  }
+
+  function endSession(my, mode, label, tip) {
+    if (my !== session) return;
+    session += 1;
+    const ws = activeWs;
+    activeWs = null;
+    if (ws) {
+      ws.onopen = null;
+      ws.onmessage = null;
+      ws.onerror = null;
+      ws.onclose = null;
+      try {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "stop" }));
+        }
+        ws.close(1000);
+      } catch (err) { /* ignore */ }
+    }
+    running = false;
+    connecting = false;
+    stopLocalAudio();
+    stopTimer();
+    timerEl.textContent = "00:00";
+    resetControls();
+    setStatus(mode || "offline", label || "Offline", tip);
+  }
+
+  function startSession(event) {
+    if (event) event.preventDefault();
+    if (running || connecting) return;
+
+    const password = passwordEl.value;
+    if (!password) {
+      setStatus("error", "Password needed", "Type the microphone password first.");
+      passwordEl.focus();
+      return;
+    }
+    if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setStatus("error", "Microphone not available", "Microphone access needs HTTPS. Open this page at its https:// address.");
+      return;
+    }
+
+    connecting = true;
+    startBtn.disabled = true;
+    startBtn.textContent = "Connecting…";
+    stopBtn.hidden = true;
+    timerEl.textContent = "00:00";
+    setStatus("connecting", "Connecting…", "Checking the password and opening the microphone channel.");
+
+    const my = ++session;
+    const protocol = location.protocol === "https:" ? "wss://" : "ws://";
+    let ws;
+    try {
+      ws = new WebSocket(protocol + location.host + "/ws/mic");
+    } catch (err) {
+      endSession(my, "error", "Cannot connect", "The browser could not open the microphone connection.");
+      return;
+    }
+    ws.binaryType = "arraybuffer";
+    activeWs = ws;
+
+    ws.onopen = () => {
+      if (my !== session) return;
+      try {
+        ws.send(JSON.stringify({ type: "auth", password }));
+      } catch (err) { /* close handler reports it */ }
+    };
+
+    ws.onmessage = (event) => {
+      if (my !== session || typeof event.data !== "string") return;
+      let message;
+      try {
+        message = JSON.parse(event.data);
+      } catch (err) {
+        return;
+      }
+      if (message.type === "ready") {
+        if (!connecting || running) return;
+        startCapture(ws, my);
+      } else if (message.type === "error") {
+        endSession(my, "error", "Cannot go live", message.message || "The microphone service refused the request.");
+      } else if (message.type === "busy") {
+        endSession(my, "error", "Line busy", message.message || "Someone else is speaking right now. Try again soon.");
+      }
+    };
+
+    ws.onclose = () => {
+      if (my !== session) return;
+      const wasLive = running;
+      session += 1;
+      activeWs = null;
+      running = false;
+      connecting = false;
+      stopLocalAudio();
+      stopTimer();
+      timerEl.textContent = "00:00";
+      resetControls();
+      if (wasLive) {
+        setStatus("offline", "Stream ended", "The connection closed. Press Start speaking to go live again.");
+      } else {
+        setStatus("error", "Cannot connect", "The microphone service did not answer. Try again.");
+      }
+    };
+  }
+
+  form.addEventListener("submit", startSession);
+
+  stopBtn.addEventListener("click", () => {
+    if (running || connecting) {
+      endSession(session, "offline", "Offline", "Stopped. Press Start speaking to go live again.");
+    }
+  });
+
+  gainInput.addEventListener("input", () => {
+    gainValue = Number(gainInput.value) || 1;
+    gainValueEl.textContent = gainValue.toFixed(1) + "×";
+    gainInput.setAttribute("aria-valuetext", gainValue.toFixed(1) + " times");
+  });
+
+  window.addEventListener("pagehide", () => {
+    if (activeWs) {
+      try { activeWs.close(); } catch (err) { /* ignore */ }
+    }
+    stopLocalAudio();
+  });
+
+  fetch("/api/mic/status", { cache: "no-store" })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((info) => {
+      if (!info || running || connecting) return;
+      if (!info.enabled) {
+        micDisabled = true;
+        resetControls();
+        setStatus("error", "Microphone is off", "This demo has no microphone password yet. Set MIC_PASSWORD in the app environment and restart it.");
+      } else if (info.live) {
+        hintEl.textContent = "Someone is speaking right now. You can listen on OpenWebRX, or press Start speaking after they stop.";
+      }
+    })
+    .catch(() => {});
+})();
+</script>
+</body>
+</html>
