@@ -8,8 +8,7 @@
   "portsAttributes": {
     "8073": {
       "label": "OpenWebRX",
-      "onAutoForward": "silent",
-      "visibility": "public"
+      "onAutoForward": "silent"
     }
   },
   "postStartCommand": "bash .devcontainer/start.sh"
