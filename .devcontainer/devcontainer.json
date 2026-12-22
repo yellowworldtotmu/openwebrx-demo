@@ -1,0 +1,16 @@
+{
+  "name": "OpenWebRX demo",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "forwardPorts": [8073],
+  "portsAttributes": {
+    "8073": {
+      "label": "OpenWebRX",
+      "onAutoForward": "silent",
+      "visibility": "public"
+    }
+  },
+  "postStartCommand": "bash .devcontainer/start.sh"
+}
