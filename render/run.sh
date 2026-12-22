@@ -56,7 +56,7 @@ shutdown() {
 }
 trap shutdown SIGTERM SIGINT
 
-# If either process exits, stop the other and let s6 restart the container.
+# If either process exits, stop the other and exit the container.
 status=0
 wait -n "$receiver_pid" "$sim_pid" || status=$?
 shutdown
